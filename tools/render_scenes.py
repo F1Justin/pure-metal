@@ -58,6 +58,8 @@ def commands(scene, player="@s"):
         yield "setblock 3 64 -15 ender_chest[facing=north]"
         yield "setblock -3 64 -15 barrel"
     else:
+        # Sand falls in a flat world. A solid support keeps the water four blocks deep.
+        yield "fill -64 58 -64 63 58 63 stone"
         yield "fill -64 59 -64 63 59 63 sand"
         for y in range(60, 64):
             yield f"fill -64 {y} -64 63 {y} 63 stone outline"
