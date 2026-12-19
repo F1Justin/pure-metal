@@ -7,7 +7,7 @@ commands enabled. Seed 5019123, structures off, render distance >= 7.
 Use /reload and, if needed, /datapack enable "file/renderer.zip".
 Use /gamemode spectator, then /tp @s 0 80 0. Wait for the chunks to load.
 Run /function renderer:NAME.
-Choose one of open, water, covered, warehouse or projection per fresh world.
+Choose one of open, water, covered, warehouse, shulkers or projection per fresh world.
 These functions overwrite blocks near spawn and change time, weather and mode.
 
 For projection, load Gallery.litematic in Litematica. Place it at -48 64 -9.
@@ -33,6 +33,18 @@ def commands(scene, player="@s"):
         yield "fill -64 63 -64 63 63 63 polished_andesite"
         return
     yield f"tp {player} 0.25 73.5 -38.75 0 15"
+    if scene == "shulkers":
+        yield "fill -64 63 -64 63 63 63 polished_andesite"
+        # Six orientations and three sprites, with two front lids clear to move north.
+        for y in range(64, 68):
+            for z in range(-12, 32, 4):
+                for x in range(-28, 29, 2):
+                    block = ("shulker_box", "orange_shulker_box", "cyan_shulker_box")[(x // 2 + y) % 3]
+                    side = ("up", "down", "east", "west", "south", "north")[(z // 4 + y) % 6]
+                    if z == -12 and y == 67:
+                        side = "north"
+                    yield f"setblock {x} {y} {z} {block}[facing={side}]"
+        return
     if scene == "warehouse":
         yield "fill -64 63 -64 63 63 63 polished_andesite"
         for y in range(64, 68):
@@ -112,7 +124,7 @@ def pack(dst):
     meta = {"pack": {"description": "Renderer scenes", "min_format": [129, 0], "max_format": [129, 0]}}
     with zipfile.ZipFile(dst, "x") as out:
         out.writestr(zipfile.ZipInfo("pack.mcmeta"), json.dumps(meta))
-        for name in ("water", "open", "covered", "warehouse", "projection"):
+        for name in ("water", "open", "covered", "warehouse", "shulkers", "projection"):
             # The user runs this in chat. Do not change other players' modes or positions.
             lines = commands(name)
             entry = zipfile.ZipInfo(f"data/renderer/function/{name}.mcfunction")
