@@ -686,6 +686,22 @@ final class MetalRenderPass implements RenderPassBackend {
             this.drawIndexedFan(indexCount, instanceCount, firstIndex, vertexOffset, firstInstance);
             return;
         }
+        if (this.pipeline.overlayKind != 0 && instanceCount == 1 && firstIndex == 0 && firstInstance == 0 && vertexOffset == 0
+                && this.vertexOffsets[0] == 0 && this.vertexBuffers[0] != null && this.indexBuffer != null) {
+            OverlayIndices.Cached overlay = this.vertexBuffers[0].overlay;
+            boolean ints = this.indexType == IndexType.INT;
+            if (overlay != null && overlay.kind == this.pipeline.overlayKind
+                    && overlay.matches(this.indexBuffer.overlay, ints, indexCount,
+                            overlay.kind == OverlayIndices.LINES ? this.probeUniform("DynamicTransforms", 144) : 0)) {
+                MetalNative.passSetIndexBuffer(this.device, overlay.indices.use().handle(), 1);
+                try {
+                    MetalNative.passDrawIndexed(this.device, this.primitive(), overlay.count, 1, 0, 0, 0);
+                } finally {
+                    MetalNative.passSetIndexBuffer(this.device, this.indexBuffer.handle(), ints ? 1 : 0);
+                }
+                return;
+            }
+        }
         MetalNative.passDrawIndexed(this.device, this.primitive(), indexCount, instanceCount, firstIndex, vertexOffset, firstInstance);
     }
 

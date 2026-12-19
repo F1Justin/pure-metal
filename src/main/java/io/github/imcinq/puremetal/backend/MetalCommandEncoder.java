@@ -488,6 +488,7 @@ final class MetalCommandEncoder implements CommandEncoderBackend {
         }
         // The CPU knows these bytes, so keep the shadow current; this does not drop it (the copy below is CPU-sourced).
         target.shadowWrite(dstOffset, MemoryUtil.memAddress(data), size);
+        if (target.overlay != null) target.overlayWrite(dstOffset, MemoryUtil.memAddress(data), size);
         if ((dstOffset & 3L) == 0L && (size & 3) == 0) {
             if (target.unusedThisSubmit()) {
                 // Nothing recorded this submit touches the target, so the copy can run ahead of the whole frame and

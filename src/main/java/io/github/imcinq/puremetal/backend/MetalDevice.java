@@ -684,6 +684,9 @@ final class MetalDevice implements GpuDeviceBackend {
                 size >> 20, String.format(java.util.Locale.ROOT, "%.2f", (t1 - t0) / 1e6), Thread.currentThread().getName());
         }
         if (Bench.SECONDS > 0 && label != null) buffer.benchLabel = label.get();
+        if (OverlayIndices.ON && label != null && (usage & (GpuBuffer.USAGE_INDEX | GpuBuffer.USAGE_VERTEX)) != 0) {
+            buffer.tagOverlay(buffer.benchLabel != null ? buffer.benchLabel : label.get());
+        }
         buffer.enableShadow();
         return buffer;
     }
@@ -692,10 +695,14 @@ final class MetalDevice implements GpuDeviceBackend {
     public GpuBuffer createBuffer(final @Nullable Supplier<String> label, final @GpuBuffer.Usage int usage, final ByteBuffer data) {
         MetalBuffer buffer = new MetalBuffer(this, usage, data.remaining(), this.debugLabels && label != null ? label.get() : null);
         if (Bench.SECONDS > 0 && label != null) buffer.benchLabel = label.get();
+        if (OverlayIndices.ON && label != null && (usage & (GpuBuffer.USAGE_INDEX | GpuBuffer.USAGE_VERTEX)) != 0) {
+            buffer.tagOverlay(buffer.benchLabel != null ? buffer.benchLabel : label.get());
+        }
         // A brand-new buffer isn't referenced by any GPU work yet, so a direct copy is safe and ordered.
         buffer.enableShadow();
         MemoryUtil.memCopy(MemoryUtil.memAddress(data), buffer.contents(), data.remaining());
         buffer.shadowWrite(0L, MemoryUtil.memAddress(data), data.remaining());
+        if (buffer.overlay != null) buffer.overlayWrite(0L, MemoryUtil.memAddress(data), data.remaining());
         return buffer;
     }
 

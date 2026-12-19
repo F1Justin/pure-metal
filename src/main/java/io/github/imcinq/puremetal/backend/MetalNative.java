@@ -42,6 +42,7 @@ public final class MetalNative {
     private static MethodHandle H_profileEnable, H_takeProfileStat;
     private static MethodHandle H_shaderBenchCapture, H_takeShaderBench;
     private static MethodHandle H_passTimingEnable, H_passTimingReset, H_takePassTiming, H_takePassTimingDropped;
+    private static MethodHandle H_overlayIndices;
     private static MethodHandle H_probeEnable, H_takeProbeStats, H_passProbeQueries, H_takePassTrace, H_setOption, H_metal4Enable, H_metal4Encoding;
     private static MethodHandle H_submit, H_completed, H_waitSubmit, H_waitIdle;
     private static MethodHandle H_sampleGpuTimestampNs, H_queryPoolCreate, H_queryPoolDestroy, H_queryWrite, H_queryRead, H_queryReadRange;
@@ -145,6 +146,7 @@ public final class MetalNative {
         H_takePassTiming = fn("pm_take_pass_timing", false, I, L, L, I);
         H_passTimingReset = fn("pm_pass_timing_reset", false, null, L);
         H_takePassTimingDropped = fn("pm_take_pass_timing_dropped", true, L, L, I);
+        H_overlayIndices = fn("pm_overlay_indices", false, I, L, I, I, L, I);
         H_probeEnable = fn("pm_probe_enable", false, I, L, L);
         H_takeProbeStats = fn("pm_take_probe_stats", false, null, L, L);
         H_takePassTrace = fn("pm_take_pass_trace", false, I, L, L, I);
@@ -1373,6 +1375,13 @@ public final class MetalNative {
     static long takePassTimingDropped(final long device, final int which) {
         try { return (long) H_takePassTimingDropped.invokeExact(device, which); }
         catch (Throwable t) { throw rethrow(t); }
+    }
+    static int overlayIndices(long source, int bytes, int kind, long output, int capacity) {
+        try {
+            return (int) H_overlayIndices.invokeExact(source, bytes, kind, output, capacity);
+        } catch (Throwable t) {
+            throw rethrow(t);
+        }
     }
     static int probeEnable(long device,long source) {
         try {return (int)H_probeEnable.invokeExact(device,source);} catch(Throwable t) {throw rethrow(t);}

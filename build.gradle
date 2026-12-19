@@ -26,7 +26,17 @@ dependencies {
 // Objective-C bridge to Metal, built with the system clang and shipped inside the jar.
 def nativeSrc = file("src/main/native")
 def nativeOut = layout.buildDirectory.file("native/libpuremetal.dylib")
+def overlayObj = layout.buildDirectory.file("native/overlay_indices.o")
+tasks.register('buildOverlayIndices', Exec) {
+	inputs.file file("${nativeSrc}/overlay_indices.cpp")
+	outputs.file overlayObj
+	doFirst { overlayObj.get().asFile.parentFile.mkdirs() }
+	commandLine 'clang++', '-std=c++17', '-O2', '-Wall', '-Werror', '-arch', 'arm64',
+		'-mmacosx-version-min=14.0', '-c', "${nativeSrc}/overlay_indices.cpp", '-o', overlayObj.get().asFile.absolutePath
+}
 tasks.register('buildNative', Exec) {
+	dependsOn tasks.named('buildOverlayIndices')
+	inputs.file overlayObj
 	inputs.dir nativeSrc
 	outputs.file nativeOut
 	doFirst { nativeOut.get().asFile.parentFile.mkdirs() }
@@ -34,7 +44,7 @@ tasks.register('buildNative', Exec) {
 		'-mmacosx-version-min=14.0', '-Wall', '-Werror',
 		'-framework', 'Metal', '-framework', 'MetalFX', '-framework', 'QuartzCore', '-framework', 'Foundation', '-framework', 'AppKit', '-framework', 'IOSurface',
 		'-o', nativeOut.get().asFile.absolutePath,
-		"${nativeSrc}/puremetal.m"
+		"${nativeSrc}/puremetal.m", overlayObj.get().asFile.absolutePath, '-lc++'
 }
 
 processResources {

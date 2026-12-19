@@ -163,6 +163,7 @@ final class MetalPipeline implements BackendRenderPipeline {
     /** Strict worker jobs running on this pipeline; guarded by strictLock. The last one releases a pipeline closed meanwhile. */
     private int strictJobs;
     final int primitive;
+    int overlayKind;
     final boolean triangleFan;
     final boolean cull;
     final boolean wireframe;
@@ -392,6 +393,7 @@ final class MetalPipeline implements BackendRenderPipeline {
                 throw new IllegalStateException("no vertex shader");
             }
             pipeline = new MetalPipeline(device, info, bindings, vertexFunction, fragmentFunction, fragmentFunctionOff, fragmentFunctionFast, family, waitFamily, relaxedBase, strictSources, vertexFunctionFast, mathGroup.ordinal());
+            if(OverlayIndices.ON) pipeline.overlayKind=OverlayIndices.prove(pipeline,info,translated);
             if (packList.size() == 2 && packList.get(0).fragment() != packList.get(1).fragment() && packEligible(info)
                 && !ab && !mathAb && fragmentFunctionOff == 0L && fragmentFunctionFast == 0L && !io.github.imcinq.puremetal.bench.Bench.abRequested()) {
                 pipeline.packSources = packList;

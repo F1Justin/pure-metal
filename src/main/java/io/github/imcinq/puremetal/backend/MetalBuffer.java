@@ -19,6 +19,18 @@ final class MetalBuffer extends BaseGpuBuffer {
     boolean gpuWritten;
     /** Minecraft's label, kept only while the bench runs (set by MetalDevice.createBuffer). */
     String benchLabel;
+    OverlayIndices.Cached overlay;
+    void tagOverlay(String label) {
+        int kind = OverlayIndices.classify(label);
+        if (kind != 0) this.overlay = new OverlayIndices.Cached(kind);
+    }
+
+    void overlayWrite(long offset, long source, long bytes) {
+        if (this.overlay == null) return;
+        if (this.mappings != 0 || this.gpuWritten) this.overlay.invalidate();
+        else this.overlay.upload(this.device, offset, source, bytes);
+    }
+
     /** Submit currently being recorded (render thread only); advanced by MetalCommandEncoder.submit. */
     static volatile long recordingSubmit;
     /** The last submit whose commands reference this buffer, or -1. */
@@ -91,6 +103,7 @@ final class MetalBuffer extends BaseGpuBuffer {
 
     /** Drops the shadow for good, once the GPU or a mapped view may have changed bytes the CPU cannot track. */
     void dropShadow() {
+        if (this.overlay != null) this.overlay.invalidate();
         if (this.shadow != 0L) {
             MemoryUtil.nmemFree(this.shadow);
             this.shadow = 0L;
@@ -156,6 +169,10 @@ final class MetalBuffer extends BaseGpuBuffer {
                 if (!this.done) {
                     this.done = true;
                     MetalBuffer.this.mappings--;
+                    // Only the automatic index map can be validated on unmap.
+                    if (write && overlay != null && overlay.kind == OverlayIndices.AUTO && mappings == 0 && !gpuWritten) {
+                        overlayWrite(offset, contents + offset, length);
+                    }
                 }
             }
         });
