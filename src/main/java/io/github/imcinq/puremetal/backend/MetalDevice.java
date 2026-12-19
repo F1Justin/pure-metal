@@ -210,6 +210,7 @@ final class MetalDevice implements GpuDeviceBackend {
         if (io.github.imcinq.puremetal.bench.SubmissionProfile.ENABLED) {
             LOGGER.info("Pure Metal: GPU stage diagnostics {}", MetalNative.profileEnable(handle) != 0 ? "enabled" : "unsupported");
         }
+        if (StaticModels.ENABLED) StaticModels.init(handle);
         if (io.github.imcinq.puremetal.perf.TerrainProbeScope.ENABLED) {
             try (var source=MetalDevice.class.getResourceAsStream("/assets/puremetal/shaders/terrain_probe.metal");
                  MemoryStack stack=MemoryStack.stackPush()) {
